@@ -203,7 +203,7 @@ namespace Ray1Map {
 					var pakFileInfo = pak.FileTable[file.FileIndex];
 					if (pakFileInfo.Info.UncompressedSize < 100) continue;
 					Jade_FileType FileType = null;
-					string Name = null;
+					//string Name = null;
 					await pak.SerializeFile(s, file.FileIndex, (fSize, _) => {
 						var start = s.CurrentPointer;
 						FileType = s.SerializeObject<Jade_FileType>(FileType, name: nameof(FileType));

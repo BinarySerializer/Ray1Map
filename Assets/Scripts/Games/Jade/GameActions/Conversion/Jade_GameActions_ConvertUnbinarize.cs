@@ -225,6 +225,7 @@ namespace Ray1Map {
 				}
 			}
 
+			//HashSet<uint> requiredWOWs = new HashSet<uint>();
 			// First, loop over all wol files to export if necessary, and try to get directory for the wow
 			try {
 				List<WOR_WorldList> wols = new List<WOR_WorldList>();
@@ -278,14 +279,25 @@ namespace Ray1Map {
 
 					foreach (var kvp in loader.FileInfos) {
 						var fileInfo = kvp.Value;
-						if (fileInfo.FileName != null && (fileInfo.FileName.EndsWith(".wol"))) {
+						var isWOLInLevelInfos = LevelInfos.Any(l => l.Key == fileInfo.Key && l.Type.HasValue && l.Type.Value.HasFlag(LevelInfo.FileType.WOL));
+						if ((fileInfo.FileName != null && (fileInfo.FileName.EndsWith(".wol"))) || isWOLInLevelInfos) {
 							try {
-								Jade_Reference<WOR_WorldList> wolRef = new Jade_Reference<WOR_WorldList>(context, fileInfo.Key);
+								var lev = LevelInfos.FirstOrDefault(l => l.Key == fileInfo.Key);
+                                /*bool NameContains(string contains) => (lev?.MapName.Contains(contains) ?? false);
+                                if (!NameContains("CasaArena") && !NameContains("map1") && !NameContains("arenes") && !NameContains("Oasis") && !NameContains("ray") && !NameContains("dreamz")) {
+                                    continue;
+                                }*/
+                                Jade_Reference<WOR_WorldList> wolRef = new Jade_Reference<WOR_WorldList>(context, fileInfo.Key);
 								wolRef.Resolve();
 								await loader.LoadLoop(context.Deserializer);
 
 								if (wolRef?.Value == null) continue;
 								var wol = wolRef.Value;
+								/*foreach (var w in wol.Worlds) {
+									if (!w.IsNull && w.Type == Jade_FileType.FileType.WOR_World) {
+										requiredWOWs.Add(w.Key);
+									}
+								}*/
 
 								wols.Add(wol);
 								var wolFileInfo = loader.FileInfos[wolRef.Key];
@@ -435,11 +447,11 @@ namespace Ray1Map {
 						continue;
 					}
 				}
-				/*if (levIndex % 5 != 0) {
+                /*if (levIndex % 5 != 0) {
 					levIndex++;
 					continue;
 				}*/
-				/*if (levIndex <= 15) {
+                /*if (levIndex <= 15) {
 					levIndex++;
 					continue;
 				}
@@ -447,25 +459,30 @@ namespace Ray1Map {
 					levIndex++;
 					continue;
 				}*/
-				/*if (!(lev?.MapName.Contains("ilot") ?? false)) {
+				bool NameContains(string contains) => (lev?.MapName.Contains(contains) ?? false);
+                /*if (!(lev?.MapName.Contains("ilot") ?? false)) {
+					levIndex++;
+					continue;
+				}*/
+                /*if (!NameContains("CasaArena") && !NameContains("map1") && !NameContains("arenes") && !NameContains("Oasis") && !NameContains("ray") && !NameContains("dreamz")
+					&& !requiredWOWs.Contains(lev.Key)) {
+                    levIndex++;
+                    continue;
+                }*/
+                /*if (!(lev?.MapName?.ToLower()?.Contains("fps") ?? false) && !(lev?.MapName?.ToLower()?.Contains("gladiator") ?? false)) {
+					levIndex++;
+					continue;
+				}*/
+                /*if (!(lev?.MapName?.ToLower()?.Contains("gladiator") ?? false)) {
+					levIndex++;
+					continue;
+				}*/
+                /*if (!(lev?.MapName.Contains("Finger_Guess") ?? false)) {
 					levIndex++;
 					continue;
 				}*/
 
-				/*if (!(lev?.MapName?.ToLower()?.Contains("fps") ?? false) && !(lev?.MapName?.ToLower()?.Contains("gladiator") ?? false)) {
-					levIndex++;
-					continue;
-				}*/
-				/*if (!(lev?.MapName?.ToLower()?.Contains("gladiator") ?? false)) {
-					levIndex++;
-					continue;
-				}*/
-				/*if (!(lev?.MapName.Contains("Finger_Guess") ?? false)) {
-					levIndex++;
-					continue;
-				}*/
-
-				Debug.Log($"Exporting for level {levIndex++ + 1}/{LevelInfos.Length}: {lev.MapName}");
+                Debug.Log($"Exporting for level {levIndex++ + 1}/{LevelInfos.Length}: {lev.MapName}");
 
 				try {
 					using (var context = new Ray1MapContext(settings)) {

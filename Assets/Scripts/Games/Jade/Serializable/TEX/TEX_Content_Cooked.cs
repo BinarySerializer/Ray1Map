@@ -3,6 +3,7 @@ using System.Linq;
 using BinarySerializer;
 using BinarySerializer.Image;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 
 namespace Ray1Map.Jade
 {
@@ -114,21 +115,22 @@ namespace Ray1Map.Jade
             Texture2D texture = null;
             switch (CompressedFormat) {
                 case VirtuosRemasterFormat.DXT:
-                    if (!HasAlpha) {
-                        ushort nextMultiple(ushort u) {
-                            if (u % 4 != 0) {
-                                //u = (ushort)(u + (4 - (u % 4)));
-                                u = (ushort)((u / 4) * 4);
-                            }
-                            return u;
-                        }
-                        h = nextMultiple(h);
-                        w = nextMultiple(w);
-                    }
+                    try {
+                        texture = new Texture2D(w, h, HasAlpha ? GraphicsFormat.RGBA_DXT5_UNorm : GraphicsFormat.RGBA_DXT1_UNorm, (int)MipmapCount, TextureCreationFlags.None);
+                        texture.LoadRawTextureData(Albedo.Data);
+                        texture.Apply();
+                    } catch (Exception) {
+                        var rawData = Albedo.Data;
+                        var colors = PsychoPortal.Unity.TextureHelpers.GetPixelColors(
+                            HasAlpha
+                            ? PsychoPortal.TextureFormat.Format_DXT5
+                            : PsychoPortal.TextureFormat.Format_DXT1, rawData, w, h);
 
-                    texture = new Texture2D(w, h, HasAlpha ? TextureFormat.DXT5 : TextureFormat.DXT1, (int)MipmapCount, false);
-					texture.LoadRawTextureData(Albedo.Data);
-					texture.Apply();
+
+                        texture = new Texture2D(w, h);
+                        texture.SetPixels(colors);
+                        texture.Apply();
+                    }
 					break;
                 case VirtuosRemasterFormat.ASTC:
 					texture = new Texture2D(w, h, TextureFormat.ASTC_6x6, (int)MipmapCount, false);

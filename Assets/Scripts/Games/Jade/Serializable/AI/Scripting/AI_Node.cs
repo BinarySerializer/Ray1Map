@@ -16,6 +16,8 @@ namespace Ray1Map.Jade {
 		public float ValueFloat { get; set; }
 		public Jade_Key ValueKey { get; set; }
 
+		public string CallString { get; set; }
+
 		public override void SerializeImpl(SerializerObject s) {
 			Parameter = s.Serialize<int>(Parameter, name: nameof(Parameter));
 			NodeType = s.Serialize<ushort>(NodeType, name: nameof(NodeType));
@@ -53,6 +55,12 @@ namespace Ray1Map.Jade {
 							ValueKey = s.SerializeObject<Jade_Key>(ValueKey, name: nameof(ValueKey));
 							break;
 					}
+				});
+			}
+			// Special case
+			if (Parameter == -1 && Link_CategoryType?.Name == "AI_EvalCateg_Keyword" && Link_ParameterType?.Name == "AI_EvalKeyword_call") {
+				s.DoAt(Offset + 8 * 3, () => {
+					CallString = s.SerializeString(CallString, encoding: Jade_BaseManager.Encoding, name: nameof(CallString));
 				});
 			}
 			
@@ -93,7 +101,13 @@ namespace Ray1Map.Jade {
 				}
 			}
 
-			return $"{cat.Replace("AI_Eval", ""),-32}{nodeType.Replace("AI_Eval", ""),-32}{val}";
+			var str = $"{cat.Replace("AI_Eval", ""),-32}{nodeType.Replace("AI_Eval", ""),-32}{val}";
+
+			if (CallString != null) {
+				str += $" ({CallString})";
+			}
+
+			return str;
 		}
 	}
 }

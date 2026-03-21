@@ -1,4 +1,5 @@
 ﻿using BinarySerializer;
+using System.Collections.Generic;
 using System.Text;
 
 namespace Ray1Map.Jade {
@@ -8,9 +9,14 @@ namespace Ray1Map.Jade {
 
 		public ushort ProcsCount { get; set; }
 		public Proc[] Procs { get; set; }
+
+		// Strings
+		public uint StringBufferLength { get; set; }
+		public byte[] StringBuffer { get; set; }
+		public string[] Strings { get; set; }
+		public Dictionary<long, int> StringOffsetToIndex { get; set; }
+
 		public uint Code { get; set; }
-		public uint ProcListStringLength { get; set; }
-		public string ProcListString { get; set; }
 		public uint SourceFileKey { get; set; }
 
 		// Custom
@@ -27,12 +33,45 @@ namespace Ray1Map.Jade {
 			Procs = s.SerializeObjectArray<Proc>(Procs, ProcsCount, name: nameof(Procs));
 			Code = s.Serialize<uint>(Code, name: nameof(Code));
 			if (Code == (uint)Jade_Code.Code6660) {
-				ProcListStringLength = s.Serialize<uint>(ProcListStringLength, name: nameof(ProcListStringLength));
-				ProcListString = s.SerializeString(ProcListString, length: ProcListStringLength, encoding: Jade_BaseManager.Encoding, name: nameof(ProcListString));
+				SerializeStringBuffer(s);
 				SourceFileKey = s.Serialize<uint>(SourceFileKey, name: nameof(SourceFileKey));
 			} else {
 				SourceFileKey = Code;
 			}
+			/*foreach (var p in Procs) {
+				p.ExportScript(StringOffsetToIndex, Strings);
+			}*/
+		}
+
+		protected void SerializeStringBuffer(SerializerObject s) {
+			if (!s.GetR1Settings().EngineFlags.HasFlag(EngineFlags.Jade_Xenon) || !Loader.IsBinaryData) {
+				StringBufferLength = s.Serialize<uint>(StringBufferLength, name: nameof(StringBufferLength));
+			} else {
+				StringBufferLength = FileSize - (uint)(s.CurrentPointer - Offset);
+			}
+			if (!(s is BinarySerializer.BinarySerializer)) {
+				Pointer stringBufferStart = s.CurrentPointer;
+				s.DoAt(stringBufferStart, () => {
+					if (Strings == null) {
+						List<string> strings = new List<string>();
+						StringOffsetToIndex = new Dictionary<long, int>();
+						Pointer targetPointer = s.CurrentPointer + StringBufferLength;
+						int ind = 0;
+						while (s.CurrentPointer.AbsoluteOffset < targetPointer.AbsoluteOffset) {
+							long stringoffset = s.CurrentPointer.AbsoluteOffset - stringBufferStart.AbsoluteOffset;
+							StringOffsetToIndex[stringoffset] = ind;
+							strings.Add(s.SerializeString(default, encoding: Jade_BaseManager.Encoding, name: $"{nameof(Strings)}[{ind}]"));
+							ind++;
+						}
+						Strings = strings.ToArray();
+					} else {
+						for (int i = 0; i < Strings.Length; i++) {
+							Strings[i] = s.SerializeString(Strings[i], encoding: Jade_BaseManager.Encoding, name: $"{nameof(Strings)}[{i}]");
+						}
+					}
+				});
+			}
+			StringBuffer = s.SerializeArray<byte>(StringBuffer, StringBufferLength, name: nameof(StringBuffer));
 		}
 
 		public class Proc : BinarySerializable {
@@ -77,6 +116,24 @@ namespace Ray1Map.Jade {
 						Locals = s.SerializeObjectArray<AI_Local>(Locals, LocalsCount, name: nameof(Locals));
 					}
 				}
+			}
+
+
+
+			public void ExportScript(Dictionary<long, int> StringOffsetToIndex, string[] Strings) {
+				StringBuilder b = new StringBuilder();
+				//b.AppendLine("[Translated]");
+
+				for (int i = 0; i < Nodes.Length; i++) {
+					if (DebugLinks != null) {
+						b.Append($"{DebugLinks[i].DebugLinkContent.PadRight(32)}");
+					}
+					b.AppendLine($"{Nodes[i].ToString(StringOffsetToIndex, Strings)}");
+				}
+				string basePath = Context.BasePath;
+				string path = basePath + "procs/" + Name + ".proc";
+				System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+				System.IO.File.WriteAllText(path, b.ToString());
 			}
 		}
 
