@@ -44,11 +44,11 @@ namespace Ray1Map.Jade {
 		}
 
 		protected void SerializeStringBuffer(SerializerObject s) {
-			if (!s.GetR1Settings().EngineFlags.HasFlag(EngineFlags.Jade_Xenon) || !Loader.IsBinaryData) {
+			//if (!s.GetR1Settings().EngineVersionTree.HasParent(EngineVersion.Jade_KingKong_Xenon) || !Loader.IsBinaryData) {
 				StringBufferLength = s.Serialize<uint>(StringBufferLength, name: nameof(StringBufferLength));
-			} else {
-				StringBufferLength = FileSize - (uint)(s.CurrentPointer - Offset);
-			}
+			//} else {
+			//	StringBufferLength = FileSize - (uint)(s.CurrentPointer - Offset);
+			//}
 			if (!(s is BinarySerializer.BinarySerializer)) {
 				Pointer stringBufferStart = s.CurrentPointer;
 				s.DoAt(stringBufferStart, () => {

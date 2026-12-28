@@ -874,6 +874,7 @@ namespace Ray1Map.Rayman1
 
                     // Get the bytes
                     var s = context.Deserializer;
+                    s.Goto(soundArchive.Offset + soundArchiveEntry.FileOffset + entry.FileOffset);
                     s.DoProcessed(new Xor8Processor(soundArchiveEntry.XORKey), () =>
                     {
                         var soundEntryBytes = s.DoAt(soundArchive.Offset + soundArchiveEntry.FileOffset + entry.FileOffset, () => s.SerializeArray<byte>(default, entry.FileSize));

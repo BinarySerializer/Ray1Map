@@ -459,7 +459,7 @@ namespace Ray1Map {
 					levIndex++;
 					continue;
 				}*/
-				bool NameContains(string contains) => (lev?.MapName.Contains(contains) ?? false);
+				//bool NameContains(string contains) => (lev?.MapName.Contains(contains) ?? false);
                 /*if (!(lev?.MapName.Contains("ilot") ?? false)) {
 					levIndex++;
 					continue;

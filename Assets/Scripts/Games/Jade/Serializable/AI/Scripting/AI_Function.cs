@@ -58,34 +58,7 @@ namespace Ray1Map.Jade {
 				DebugBufferLength = s.Serialize<uint>(DebugBufferLength, name: nameof(DebugBufferLength));
 				DebugLinks = s.SerializeObjectArray<AI_Node_DebugLink>(DebugLinks, DebugBufferLength / 8, name: nameof(DebugLinks));
 			}
-			if (!s.GetR1Settings().EngineFlags.HasFlag(EngineFlags.Jade_Xenon) || !Loader.IsBinaryData) {
-				StringBufferLength = s.Serialize<uint>(StringBufferLength, name: nameof(StringBufferLength));
-			} else {
-				StringBufferLength = FileSize - (uint)(s.CurrentPointer - Offset);
-			}
-			if (!(s is BinarySerializer.BinarySerializer)) {
-				Pointer stringBufferStart = s.CurrentPointer;
-				s.DoAt(stringBufferStart, () => {
-					if (Strings == null) {
-						List<string> strings = new List<string>();
-						StringOffsetToIndex = new Dictionary<long, int>();
-						Pointer targetPointer = s.CurrentPointer + StringBufferLength;
-						int ind = 0;
-						while (s.CurrentPointer.AbsoluteOffset < targetPointer.AbsoluteOffset) {
-							long stringoffset = s.CurrentPointer.AbsoluteOffset - stringBufferStart.AbsoluteOffset;
-							StringOffsetToIndex[stringoffset] = ind;
-							strings.Add(s.SerializeString(default, encoding: Jade_BaseManager.Encoding, name: $"{nameof(Strings)}[{ind}]"));
-							ind++;
-						}
-						Strings = strings.ToArray();
-					} else {
-						for (int i = 0; i < Strings.Length; i++) {
-							Strings[i] = s.SerializeString(Strings[i], encoding: Jade_BaseManager.Encoding, name: $"{nameof(Strings)}[{i}]");
-						}
-					}
-				});
-			}
-			StringBuffer = s.SerializeArray<byte>(StringBuffer, StringBufferLength, name: nameof(StringBuffer));
+			SerializeStringBuffer(s);
 			if (!Loader.IsBinaryData) { // Actually, check is for SpeedMode, but BinaryData check is better in this case
 
 				if (s.GetR1Settings().EngineVersionTree.HasParent(EngineVersion.Jade_TMNT) &&
@@ -113,7 +86,39 @@ namespace Ray1Map.Jade {
 			//if (!Loader.IsBinaryData) ExportScript(s);
 		}
 
-		public void ExportScript(SerializerObject s) {
+
+        protected void SerializeStringBuffer(SerializerObject s) {
+            if (!s.GetR1Settings().EngineFlags.HasFlag(EngineFlags.Jade_Xenon) || !Loader.IsBinaryData) {
+                StringBufferLength = s.Serialize<uint>(StringBufferLength, name: nameof(StringBufferLength));
+            } else {
+                StringBufferLength = FileSize - (uint)(s.CurrentPointer - Offset);
+            }
+            if (!(s is BinarySerializer.BinarySerializer)) {
+                Pointer stringBufferStart = s.CurrentPointer;
+                s.DoAt(stringBufferStart, () => {
+                    if (Strings == null) {
+                        List<string> strings = new List<string>();
+                        StringOffsetToIndex = new Dictionary<long, int>();
+                        Pointer targetPointer = s.CurrentPointer + StringBufferLength;
+                        int ind = 0;
+                        while (s.CurrentPointer.AbsoluteOffset < targetPointer.AbsoluteOffset) {
+                            long stringoffset = s.CurrentPointer.AbsoluteOffset - stringBufferStart.AbsoluteOffset;
+                            StringOffsetToIndex[stringoffset] = ind;
+                            strings.Add(s.SerializeString(default, encoding: Jade_BaseManager.Encoding, name: $"{nameof(Strings)}[{ind}]"));
+                            ind++;
+                        }
+                        Strings = strings.ToArray();
+                    } else {
+                        for (int i = 0; i < Strings.Length; i++) {
+                            Strings[i] = s.SerializeString(Strings[i], encoding: Jade_BaseManager.Encoding, name: $"{nameof(Strings)}[{i}]");
+                        }
+                    }
+                });
+            }
+            StringBuffer = s.SerializeArray<byte>(StringBuffer, StringBufferLength, name: nameof(StringBuffer));
+        }
+
+        public void ExportScript(SerializerObject s) {
 			StringBuilder b = new StringBuilder();
 			//b.AppendLine("[Translated]");
 

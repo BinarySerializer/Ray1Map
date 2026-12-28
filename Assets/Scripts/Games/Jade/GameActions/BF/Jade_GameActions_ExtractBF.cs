@@ -60,7 +60,7 @@ namespace Ray1Map {
 									fileIsCompressed = false;
 								}
 								if (!fileIsCompressed && fi.Name != null && fi.Name.EndsWith(".bin") && fi.Name.Contains("_wo")
-									&& context.GetR1Settings().EngineVersionTree.HasParent(EngineVersion.Jade_CPP)) {
+									&& context.GetR1Settings().EngineVersionTree.HasParent(EngineVersion.Jade_CPP) && decompressBIN) {
 									fileIsCompressed = true;
 								}
 								//UnityEngine.Debug.Log($"{bf.Offset.file.AbsolutePath} - {i} - {f.Key} - {(fi.Name != null ? Path.Combine(directories[fi.ParentDirectory], fi.Name) : fi.Name)}");
@@ -84,19 +84,18 @@ namespace Ray1Map {
 								});
 
 								string fileName = null;
+								string fileNameForExport = null;
 								if (!string.IsNullOrEmpty(fi.Name)) {
 									fileName = fi.Name;
 									fileName = string.Join("_", fileName.Split(Path.GetInvalidFileNameChars()));
-									if (fileIsCompressed) {
-										fileName += ".dec";
-									}
+									fileNameForExport = fileIsCompressed ? $"{fileName}.dec" : fileName;
 									if (fi.ParentDirectory >= 0) {
-										var outPath = Path.Combine(outputDir, directories[fi.ParentDirectory], fileName);
+										var outPath = Path.Combine(outputDir, directories[fi.ParentDirectory], fileNameForExport);
 
 										if (compareEquality != null) {
 											// Compare code
 											//if (fileName.EndsWith(".grm") || fileName.EndsWith(".act")) continue;
-											var comparePath = Path.Combine(compareEquality, directories[fi.ParentDirectory], fileName);
+											var comparePath = Path.Combine(compareEquality, directories[fi.ParentDirectory], fileNameForExport);
 											if (File.Exists(comparePath)) {
 												//continue;
 												var compareBytes = File.ReadAllBytes(comparePath);
@@ -122,8 +121,9 @@ namespace Ray1Map {
 									fileName = $"no_name_{i}_{fat.Files[i].Key:X8}.dat";
 									if (fileIsCompressed) {
 										fileName += ".dec";
-									}
-									Util.ByteArrayToFile(Path.Combine(outputDir, fileName), fileBytes);
+                                    }
+                                    fileNameForExport = fileIsCompressed ? $"{fileName}.dec" : fileName;
+                                    Util.ByteArrayToFile(Path.Combine(outputDir, fileNameForExport), fileBytes);
 									if (exportKeyList) fileKeys[f.Key.Key] = fileName;
 								}
 							}
