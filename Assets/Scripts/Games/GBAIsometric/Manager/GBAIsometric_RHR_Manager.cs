@@ -727,6 +727,7 @@ namespace Ray1Map.GBAIsometric
                 }).ToArray()).ToArray();
             }
 
+            s.Goto(tileMap.GraphicsDataPointer); // Due to the refactor we need a pointer before running a stream encoder
             s.DoEncoded(new RHR_SpriteEncoder(is8bit, tileMap.GraphicsDataPointer.Value.CompressionLookupBuffer, tileMap.GraphicsDataPointer.Value.CompressedDataPointer), () => {
                 byte[] fullSheet = s.SerializeArray<byte>(default, s.CurrentLength, name: nameof(fullSheet));
 
